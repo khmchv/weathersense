@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+          content="WeatherSense — веб-приложение прогноза погоды с адаптивным звуковым сопровождением и динамическими фоновыми сценами. Дипломный проект по специальности «Информационные системы и технологии».">
+    <title>WeatherSense — прогноз погоды</title>
+
+    <!-- Шрифты: Syne (заголовки) + Figtree (тело) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<!--
+    data-weather: задаётся JavaScript-ом для динамической смены фона.
+    class="theme-dark": тёмная тема по умолчанию (можно переключить).
+-->
+<body class="theme-dark" data-weather="default">
+
+    <!--
+        WCAG 2.4.1 — Bypass Blocks:
+        Ссылка «пропустить навигацию» позволяет пользователям скринридеров
+        и клавиатуры перейти сразу к основному содержимому.
+    -->
+    <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
+
+    <!-- Canvas для анимированных погодных сцен (aria-hidden: чисто декоративный) -->
+    <canvas id="weather-canvas" aria-hidden="true" focusable="false"></canvas>
+    <!-- Полупрозрачный оверлей поверх canvas для читаемости текста -->
+    <div class="scene-overlay" aria-hidden="true"></div>
+
+    <!-- ===== ШАПКА ===== -->
+    <header class="site-header" role="banner">
+        <div class="header-inner">
+            <div class="brand">
+                <!-- aria-hidden: декоративная иконка, описание в тексте рядом -->
+                <span class="brand-icon" aria-hidden="true">🌦️</span>
+                <div class="brand-text">
+                    <!-- h1 — единственный на странице, WCAG 1.3.1 -->
+                    <h1 class="brand-title">WeatherSense</h1>
+                    <p class="brand-subtitle">Прогноз с атмосферным сопровождением</p>
+                </div>
+            </div>
+
+            <!--
+                role="navigation" + aria-label: навигационный регион,
+                отличимый от других <nav> на странице (WCAG 2.4.6).
+            -->
+            <nav class="header-nav" aria-label="Управление интерфейсом">
+                <!--
+                    aria-pressed: сообщает скринридерам, нажата ли кнопка-переключатель.
+                    aria-label: полное описание действия вместо краткого текста.
+                -->
+                <button id="themeToggle" class="ctrl-btn"
+                        type="button"
+                        aria-pressed="true"
+                        aria-label="Тёмная тема включена, нажмите для переключения на светлую">
+                    <span class="ctrl-icon" aria-hidden="true">🌙</span>
+                    <span class="ctrl-label">Тема</span>
+                </button>
+                <button id="soundToggle" class="ctrl-btn"
+                        type="button"
+                        aria-pressed="true"
+                        aria-label="Звук включён, нажмите для отключения">
+                    <span class="ctrl-icon" aria-hidden="true">🔊</span>
+                    <span class="ctrl-label">Звук</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===== ОСНОВНОЕ СОДЕРЖИМОЕ ===== -->
+    <!--
+        id="main-content": цель ссылки skip-link.
+        role="main": landmark-регион для навигации скринридеров (WCAG 1.3.6).
+    -->
+    <main id="main-content" class="main" role="main">
+        <div class="container">
+
+            <!-- ── Панель поиска ── -->
+            <!--
+                aria-label: описывает назначение секции (WCAG 1.3.6).
+            -->
+            <section class="search-panel glass-card"
+                     aria-label="Поиск погоды по городу">
+
+                <div class="search-row">
+
+                    <!-- Поле города -->
+                    <div class="input-group">
+                        <!--
+                            <label for="cityInput">: явная связь метки и поля (WCAG 1.3.1, 3.3.2).
+                        -->
+                        <label class="input-label" for="cityInput">
+                            Город
+                            <!-- sr-only: контекстная подсказка только для скринридеров -->
+                            <span class="sr-only">(введите на русском или латинице, нажмите Enter для поиска)</span>
+                        </label>
+                        <div class="input-wrapper">
+                            <span class="input-icon" aria-hidden="true">🔍</span>
+                            <!--
+                                aria-required: поле обязательно (WCAG 3.3.2).
+                                aria-describedby: привязывает поле к подсказке и сообщению об ошибке (WCAG 1.3.1).
+                                aria-invalid: будет выставлен в "true" при ошибке валидации.
+                                autocomplete="off": не показываем предыдущие значения браузера.
+                            -->
+                            <input id="cityInput"
+                                   type="text"
+                                   class="city-input"
+                                   placeholder="Москва, London, Назрань…"
+                                   autocomplete="off"
+                                   spellcheck="false"
+                                   aria-required="true"
+                                   aria-invalid="false"
+                                   aria-describedby="cityHint cityError">
+                            <!--
+                                Кнопка геолокации: aria-label описывает действие (WCAG 4.1.2).
+                            -->
+                            <button id="clearBtn"
+                                    class="clear-btn"
+                                    type="button"
+                                    aria-label="Очистить поле города"
+                                    style="display:none">
+                                <span aria-hidden="true">✕</span>
+                            </button>
+                            <button id="geoBtn"
+                                    class="geo-btn"
+                                    type="button"
+                                    aria-label="Определить моё местоположение автоматически">
+                                <span aria-hidden="true">📍</span>
+                            </button>
+                        </div>
+                        <!-- Подсказка под полем (привязана через aria-describedby) -->
+                        <span id="cityHint" class="field-hint">
+                            Введите город и нажмите «Показать погоду» или <kbd>Enter</kbd>
+                        </span>
+                        <!--
+                            role="alert" + aria-live="assertive": немедленно зачитывается скринридером при появлении.
+                            aria-atomic="true": всё сообщение зачитывается целиком (WCAG 4.1.3).
+                        -->
+                        <span id="cityError"
+                              class="field-error"
+                              role="alert"
+                              aria-live="assertive"
+                              aria-atomic="true"></span>
+                    </div>
+
+                    <!-- Выбор периода -->
+                    <div class="input-group input-group--small">
+                        <label class="input-label" for="periodSelect">Период</label>
+                        <select id="periodSelect" class="period-select">
+                            <option value="today">Сегодня</option>
+                            <option value="tomorrow">Завтра</option>
+                            <option value="3days">3 дня</option>
+                        </select>
+                    </div>
+
+                    <!-- Переключатель единиц -->
+                    <!--
+                        role="group" + aria-labelledby: группирует связанные кнопки (WCAG 1.3.1).
+                    -->
+                    <div class="input-group input-group--units"
+                         role="group"
+                         aria-labelledby="unitsLabel">
+                        <span id="unitsLabel" class="input-label">Единицы</span>
+                        <div class="units-toggle">
+                            <button id="unitC" class="unit-btn" type="button"
+                                    aria-pressed="true"
+                                    aria-label="Температура в градусах Цельсия">°C</button>
+                            <button id="unitF" class="unit-btn" type="button"
+                                    aria-pressed="false"
+                                    aria-label="Температура в градусах Фаренгейта">°F</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="search-actions">
+                    <button type="button" id="searchBtn" class="btn-primary">
+                        <span aria-hidden="true">🌤</span>
+                        Показать погоду
+                    </button>
+                    <button type="button" id="addFavoriteBtn" class="btn-secondary"
+                            aria-label="Добавить текущий город в список избранных">
+                        <span aria-hidden="true">⭐</span>
+                        В избранное
+                    </button>
+                </div>
+            </section>
+
+            <!-- ── Избранные города ── -->
+            <section id="favoritesSection"
+                     class="favorites-section"
+                     aria-label="Избранные города">
+                <h2 class="section-title">
+                    <span aria-hidden="true">⭐</span> Избранные города
+                </h2>
+                <!--
+                    role="list": явно помечаем как список (некоторые reset-стили
+                    убирают семантику <ul> — WCAG 1.3.1).
+                -->
+                <div id="favoritesList"
+                     class="favorites-list"
+                     role="list"
+                     aria-label="Список избранных городов"></div>
+            </section>
+
+            <!-- ── Панель управления звуком ── -->
+            <!--
+                WCAG 1.4.2 Audio Control: при автовоспроизведении более 3 секунд
+                необходим механизм управления (пауза/стоп или управление громкостью).
+                Мы предоставляем оба варианта.
+            -->
+            <div class="audio-panel glass-card"
+                 role="group"
+                 aria-label="Управление звуковым сопровождением">
+
+                <!-- Статус: что сейчас играет -->
+                <div class="audio-info">
+                    <span aria-hidden="true">🎵</span>
+                    <!--
+                        aria-live="polite": обновляется при смене трека,
+                        зачитывается скринридером в паузе (не перебивая другой контент).
+                    -->
+                    <span id="audioStatusText"
+                          class="audio-status-text"
+                          aria-live="polite"
+                          aria-atomic="true">Нет воспроизведения</span>
+                </div>
+
+                <!-- Регулятор громкости -->
+                <div class="audio-controls">
+                    <!--
+                        <label> привязан к слайдеру.
+                        aria-valuemin/max/now: семантика значений (WCAG 4.1.2).
+                    -->
+                    <label class="sr-only" for="volumeSlider">
+                        Громкость звукового сопровождения
+                    </label>
+                    <span aria-hidden="true" class="vol-icon">🔈</span>
+                    <input type="range"
+                           id="volumeSlider"
+                           class="volume-slider"
+                           min="0" max="1" step="0.05" value="0.4"
+                           aria-valuemin="0"
+                           aria-valuemax="1"
+                           aria-valuenow="0.4"
+                           aria-label="Громкость от 0 до 1">
+                    <span aria-hidden="true" class="vol-icon">🔊</span>
+                </div>
+
+                <!-- Скрытый аудиоэлемент (управляется JS + видимыми кнопками) -->
+                <audio id="audio-player"
+                       loop
+                       aria-label="Фоновое звуковое сопровождение погоды"></audio>
+            </div>
+
+            <!-- ── Статус загрузки ── -->
+            <!--
+                role="status" + aria-live="polite": зачитывается скринридером
+                при изменении (например, «Загружаем данные…»).
+                aria-atomic: весь текст заменяется и зачитывается целиком.
+            -->
+            <div id="loadingStatus"
+                 class="loading-status"
+                 role="status"
+                 aria-live="polite"
+                 aria-atomic="true"
+                 aria-label="Статус загрузки данных"></div>
+
+            <!-- ── Результаты прогноза ── -->
+            <!--
+                aria-live="polite": скринридер зачитывает карточки после загрузки.
+                aria-atomic="false": каждое добавленное потомственное изменение
+                анонсируется отдельно (не весь grid целиком).
+            -->
+            <section id="weatherInfo"
+                     class="weather-grid"
+                     aria-live="polite"
+                     aria-label="Результаты прогноза погоды"
+                     aria-atomic="false">
+                <!-- Карточки добавляются JavaScript-ом -->
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ===== ПОДВАЛ ===== -->
+
+    <script src="script.js"></script>
+</body>
+</html>

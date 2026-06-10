@@ -1,0 +1,1187 @@
+/* =============================================================================
+   WeatherSense — style.css
+   Дипломный проект: «Прогноз погоды с адаптивным звуковым сопровождением
+   и динамическими фоновыми сценами»
+   Автор: Хамчиева М.М., ИСиТ-22, 2026
+
+   Структура:
+    1. Токены (CSS Custom Properties)
+    2. Сброс и базовые стили
+    3. Доступность (accessibility)
+    4. Шапка
+    5. Поисковая панель
+    6. Избранные города
+    7. Аудиопанель
+    8. Индикатор загрузки
+    9. Карточки погоды
+   10. Подвал
+   11. Анимации
+   12. Тёмная и светлая темы
+   13. Погодные фоны (data-weather)
+   14. Медиа-запросы
+   ============================================================================= */
+
+/* ── 1. CSS Custom Properties (токены дизайна) ─────────────────────────────── */
+
+:root {
+    /* Типографика */
+    --font-display: 'Syne', sans-serif;
+    --font-body:    'Figtree', sans-serif;
+
+    /* Шкала размеров */
+    --sp-xs:  0.25rem;
+    --sp-sm:  0.5rem;
+    --sp-md:  1rem;
+    --sp-lg:  1.5rem;
+    --sp-xl:  2rem;
+    --sp-2xl: 3rem;
+
+    /* Скруглления */
+    --r-sm:   8px;
+    --r-md:   14px;
+    --r-lg:   22px;
+    --r-full: 9999px;
+
+    /* Переходы */
+    --t-fast:   150ms ease;
+    --t-normal: 300ms ease;
+    --t-slow:   600ms ease;
+
+    /* Кольцо фокуса — WCAG 2.4.11 Focus Appearance */
+    --focus-ring: 0 0 0 3px rgba(79, 195, 247, 0.75);
+    --focus-ring-offset: 2px;
+
+    /* Акцентные цвета */
+    --accent:       #4fc3f7;
+    --accent-hover: #29b6f6;
+    --accent-warm:  #ffa726;
+    --danger:       #ef5350;
+    --success:      #66bb6a;
+    --warning:      #ffca28;
+}
+
+/* Тёмная тема (по умолчанию) */
+.theme-dark {
+    --bg-canvas:    #08101e;
+    --bg-card:      rgba(255, 255, 255, 0.07);
+    --bg-card-hover:rgba(255, 255, 255, 0.13);
+    --bg-input:     rgba(255, 255, 255, 0.09);
+    --bg-panel:     rgba(255, 255, 255, 0.05);
+
+    --border-card:  rgba(255, 255, 255, 0.12);
+    --border-input: rgba(255, 255, 255, 0.22);
+
+    --text-primary:   #eef2f7;
+    --text-secondary: rgba(238, 242, 247, 0.72);
+    --text-muted:     rgba(238, 242, 247, 0.45);
+    --text-label:     rgba(238, 242, 247, 0.85);
+
+    --shadow-card:   0 8px 32px rgba(0, 0, 0, 0.45);
+    --shadow-btn:    0 4px 16px rgba(0, 0, 0, 0.35);
+    --glass-blur:    blur(18px);
+    --overlay-color: rgba(8, 16, 30, 0.55);
+}
+
+/* Светлая тема */
+.theme-light {
+    --bg-canvas:     #dce9f5;
+    --bg-card:       rgba(255, 255, 255, 0.72);
+    --bg-card-hover: rgba(255, 255, 255, 0.90);
+    --bg-input:      rgba(255, 255, 255, 0.85);
+    --bg-panel:      rgba(255, 255, 255, 0.55);
+
+    --border-card:   rgba(0, 0, 0, 0.10);
+    --border-input:  rgba(0, 0, 0, 0.18);
+
+    --text-primary:   #0d1b2a;
+    --text-secondary: #2c3e50;
+    --text-muted:     #6b7a8a;
+    --text-label:     #2c3e50;
+
+    --shadow-card:   0 8px 32px rgba(0, 0, 0, 0.12);
+    --shadow-btn:    0 4px 16px rgba(0, 0, 0, 0.12);
+    --glass-blur:    blur(14px);
+    --overlay-color: rgba(220, 233, 245, 0.45);
+}
+
+
+/* ── 2. Сброс и базовые стили ───────────────────────────────────────────────── */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* prefers-reduced-motion: отключаем плавные прокрутки и тяжёлые анимации */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        animation-duration:   0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration:  0.01ms !important;
+    }
+}
+
+body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+    background-color: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color var(--t-slow), color var(--t-normal);
+}
+
+
+/* ── 3. Доступность ─────────────────────────────────────────────────────────── */
+
+/* Skip-link: виден только при фокусе с клавиатуры (WCAG 2.4.1) */
+.skip-link {
+    position: absolute;
+    top: -100%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.75rem 1.5rem;
+    background: var(--accent);
+    color: #000;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 0.95rem;
+    border-radius: 0 0 var(--r-md) var(--r-md);
+    z-index: 9999;
+    text-decoration: none;
+    transition: top var(--t-fast);
+}
+
+.skip-link:focus {
+    top: 0;
+    outline: 3px solid #000;
+    outline-offset: 2px;
+}
+
+/*
+    Вспомогательный класс для скринридеров:
+    скрывает элемент визуально, но оставляет его в DOM (WCAG 1.3.1).
+*/
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/*
+    :focus-visible — видимый индикатор фокуса только при навигации с клавиатуры.
+    Не показывается при клике мышью (WCAG 2.4.7, 2.4.11).
+*/
+:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-radius: var(--r-sm);
+}
+
+/* kbd: стилизуем тег клавиатуры в подсказках */
+kbd {
+    display: inline-block;
+    padding: 0.1em 0.4em;
+    font-family: var(--font-body);
+    font-size: 0.8em;
+    background: var(--bg-input);
+    border: 1px solid var(--border-input);
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+
+/* ── Canvas и оверлей ───────────────────────────────────────────────────────── */
+
+#weather-canvas,
+.scene-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#weather-canvas {
+    z-index: 0;
+}
+
+.scene-overlay {
+    z-index: 1;
+    background: var(--overlay-color);
+    transition: background var(--t-slow);
+}
+
+
+/* ── 4. Шапка ───────────────────────────────────────────────────────────────── */
+
+.site-header {
+    position: relative;
+    z-index: 100;
+    background: var(--bg-card);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--border-card);
+    padding: var(--sp-md) var(--sp-xl);
+    transition: background var(--t-normal), border-color var(--t-normal);
+}
+
+.header-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-md);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-md);
+}
+
+.brand-icon {
+    font-size: 2.2rem;
+    line-height: 1;
+}
+
+.brand-title {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.brand-subtitle {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+}
+
+.header-nav {
+    display: flex;
+    gap: var(--sp-sm);
+}
+
+.ctrl-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0.5rem 0.75rem;
+    background: var(--bg-input);
+    border: 1px solid var(--border-card);
+    border-radius: var(--r-md);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+    min-width: 56px;
+}
+
+.ctrl-btn:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.ctrl-btn[aria-pressed="true"] {
+    background: rgba(79, 195, 247, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.ctrl-icon { font-size: 1.15rem; }
+.ctrl-label { font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+
+
+/* ── 5. Основной контент ────────────────────────────────────────────────────── */
+
+.main {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    padding: var(--sp-xl) var(--sp-md);
+}
+
+.container {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-lg);
+}
+
+/* Glassmorphism-карточка */
+.glass-card {
+    background: var(--bg-card);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-card);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+    transition: background var(--t-normal), border-color var(--t-normal);
+}
+
+
+/* ── Поисковая панель ───────────────────────────────────────────────────────── */
+
+.search-panel {
+    padding: var(--sp-lg) var(--sp-xl);
+}
+
+.search-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-lg);
+    align-items: flex-end;
+    margin-bottom: var(--sp-lg);
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-xs);
+    flex: 2 1 240px;
+}
+
+.input-group--small {
+    flex: 1 1 130px;
+}
+
+.input-group--units {
+    flex: 0 1 auto;
+}
+
+.input-label {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-label);
+}
+
+.input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icon {
+    position: absolute;
+    left: 12px;
+    font-size: 0.95rem;
+    pointer-events: none;
+}
+
+.city-input {
+    width: 100%;
+    padding: 0.7rem 2.8rem 0.7rem 2.5rem;
+    background: var(--bg-input);
+    border: 1px solid var(--border-input);
+    border-radius: var(--r-md);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 500;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.city-input::placeholder {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.city-input:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring), 0 0 0 1px var(--accent);
+    outline: none;
+}
+
+/* Поле с ошибкой */
+.city-input[aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(239, 83, 80, 0.35);
+}
+
+.geo-btn {
+    position: absolute;
+    right: 6px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    font-size: 1.05rem;
+    transition: transform var(--t-fast);
+}
+
+.geo-btn:hover { transform: scale(1.15); }
+
+.period-select {
+    padding: 0.7rem 0.9rem;
+    background: var(--bg-input);
+    border: 1px solid var(--border-input);
+    border-radius: var(--r-md);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    transition: border-color var(--t-fast);
+}
+
+.period-select:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+    outline: none;
+}
+
+.units-toggle {
+    display: flex;
+    gap: var(--sp-xs);
+}
+
+.unit-btn {
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--border-input);
+    border-radius: var(--r-sm);
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+
+.unit-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+}
+
+.unit-btn:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+}
+
+.field-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.field-error {
+    font-size: 0.82rem;
+    color: var(--danger);
+    font-weight: 500;
+    min-height: 1.2em; /* резервируем место чтобы не прыгал layout */
+}
+
+.search-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-md);
+}
+
+/* Основная кнопка */
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-sm);
+    padding: 0.75rem 1.75rem;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: var(--r-full);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-btn);
+    transition: background var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+}
+
+.btn-primary:hover {
+    background: var(--accent-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(79, 195, 247, 0.4);
+}
+
+.btn-primary:active { transform: translateY(0); }
+
+.btn-primary:focus-visible {
+    box-shadow: var(--focus-ring), var(--shadow-btn);
+    outline: none;
+}
+
+/* Вторичная кнопка */
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-sm);
+    padding: 0.75rem 1.5rem;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-card);
+    border-radius: var(--r-full);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.btn-secondary:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+    border-color: var(--warning);
+    transform: translateY(-2px);
+}
+
+.btn-secondary:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+}
+
+
+/* ── 6. Избранные города ────────────────────────────────────────────────────── */
+
+.favorites-section {
+    display: none; /* показывается JS-ом когда есть избранные */
+}
+
+.favorites-section.is-visible {
+    display: block;
+}
+
+.section-title {
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: var(--sp-sm);
+}
+
+.favorites-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-sm);
+}
+
+/* Каждая любимая карточка */
+.fav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    list-style: none;
+}
+
+.fav-city-btn {
+    padding: 0.4rem 0.9rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: var(--r-full);
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.fav-city-btn:hover {
+    background: rgba(79, 195, 247, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.fav-city-btn:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+}
+
+/* Кнопка удаления из избранных */
+.fav-remove-btn {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--r-full);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.65rem;
+    transition: color var(--t-fast), background var(--t-fast);
+    flex-shrink: 0;
+}
+
+.fav-remove-btn:hover {
+    background: rgba(239, 83, 80, 0.2);
+    color: var(--danger);
+}
+
+.fav-remove-btn:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: none;
+}
+
+
+/* ── 7. Аудиопанель ─────────────────────────────────────────────────────────── */
+
+.audio-panel {
+    padding: var(--sp-md) var(--sp-lg);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-md);
+}
+
+.audio-info {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-sm);
+    flex: 1;
+    min-width: 160px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+}
+
+.audio-status-text {
+    font-style: italic;
+    color: var(--text-muted);
+    transition: color var(--t-normal);
+}
+
+.audio-status-text.is-playing {
+    color: var(--accent);
+    font-style: normal;
+    font-weight: 500;
+}
+
+.audio-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-sm);
+    flex: 1;
+    min-width: 180px;
+}
+
+.vol-icon { font-size: 0.95rem; flex-shrink: 0; }
+
+/* Ползунок громкости */
+.volume-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--border-input);
+    outline: none;
+    cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform var(--t-fast);
+}
+
+.volume-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+}
+
+.volume-slider:hover::-webkit-slider-thumb { transform: scale(1.25); }
+.volume-slider:focus-visible {
+    box-shadow: var(--focus-ring);
+    border-radius: var(--r-full);
+}
+
+
+/* ── 8. Индикатор загрузки ──────────────────────────────────────────────────── */
+
+.loading-status {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    min-height: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-sm);
+}
+
+/* Спиннер (анимируется CSS, отключается при prefers-reduced-motion) */
+.loading-status.is-loading::before {
+    content: '';
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border-input);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+
+/* ── 9. Карточки погоды ─────────────────────────────────────────────────────── */
+
+.weather-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: var(--sp-lg);
+}
+
+/* Анимация появления карточки */
+.weather-card {
+    background: var(--bg-card);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-card);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+    padding: var(--sp-lg);
+    overflow: hidden;
+    position: relative;
+    animation: cardReveal 0.5s ease both;
+    transition: transform var(--t-fast), box-shadow var(--t-fast), background var(--t-normal);
+}
+
+.weather-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Цветная полоска сверху карточки (цвет меняется по типу погоды через data-weather) */
+.weather-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--accent);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    transition: background var(--t-slow);
+}
+
+/* Типы погоды — цвет полоски */
+.weather-card[data-cond="ясно"]::before,
+.weather-card[data-cond="clear"]::before          { background: linear-gradient(90deg, #ffd54f, #ff8f00); }
+.weather-card[data-cond="дождь"]::before,
+.weather-card[data-cond="rain"]::before            { background: linear-gradient(90deg, #4a90d9, #1565c0); }
+.weather-card[data-cond="снег"]::before,
+.weather-card[data-cond="snow"]::before            { background: linear-gradient(90deg, #b0bec5, #eceff1); }
+.weather-card[data-cond="гроза"]::before,
+.weather-card[data-cond="thunder"]::before         { background: linear-gradient(90deg, #7b1fa2, #e91e63); }
+.weather-card[data-cond="небольшой дождь"]::before { background: linear-gradient(90deg, #80cbc4, #26c6da); }
+.weather-card[data-cond="облачно"]::before         { background: linear-gradient(90deg, #78909c, #b0bec5); }
+.weather-card[data-cond="пасмурно"]::before        { background: linear-gradient(90deg, #546e7a, #78909c); }
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--sp-md);
+    gap: var(--sp-sm);
+}
+
+.card-day-name {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+}
+
+.card-weekday {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.card-city {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.card-time {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    text-align: right;
+}
+
+.card-main {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-md);
+    margin: var(--sp-md) 0;
+}
+
+.card-icon {
+    font-size: 2.8rem;
+    line-height: 1;
+}
+
+.card-temp {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+    line-height: 1;
+}
+
+.card-desc {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    text-transform: capitalize;
+    margin-top: 2px;
+}
+
+.card-minmax {
+    display: flex;
+    gap: var(--sp-md);
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-bottom: var(--sp-sm);
+}
+
+.card-minmax .max { color: var(--accent-warm); font-weight: 600; }
+.card-minmax .min { color: #90caf9;             font-weight: 600; }
+
+/* Светлая тема: цвета min/max должны иметь достаточный контраст (WCAG AA 4.5:1) */
+.theme-light .card-minmax .max { color: #b45309; } /* amber-700: контраст 5.1:1 на белом */
+.theme-light .card-minmax .min { color: #1e40af; } /* blue-700:  контраст 8.6:1 на белом */
+
+.card-feels {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: var(--sp-md);
+}
+
+/* Сетка параметров (влажность, давление, ветер, осадки) */
+.card-params {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-xs) var(--sp-md);
+    margin-bottom: var(--sp-md);
+    padding: var(--sp-md);
+    background: var(--bg-panel);
+    border-radius: var(--r-md);
+    border: 1px solid var(--border-card);
+}
+
+.param-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.param-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.param-value {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.card-quote {
+    font-style: italic;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-bottom: var(--sp-sm);
+    padding-left: var(--sp-sm);
+    border-left: 3px solid var(--border-card);
+}
+
+.card-advice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-xs);
+    padding: 0.4rem 0.9rem;
+    background: rgba(79, 195, 247, 0.1);
+    border: 1px solid rgba(79, 195, 247, 0.25);
+    border-radius: var(--r-full);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* Светлая тема: более тёмный синий (контраст 4.6:1 на белом) */
+.theme-light .card-advice {
+    color: #0369a1;
+    background: rgba(3, 105, 161, 0.08);
+    border-color: rgba(3, 105, 161, 0.25);
+}
+
+
+/* ── 10. Подвал ─────────────────────────────────────────────────────────────── */
+
+.site-footer {
+    position: relative;
+    z-index: 10;
+    padding: var(--sp-xl) var(--sp-md);
+    text-align: center;
+    background: var(--bg-card);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-top: 1px solid var(--border-card);
+}
+
+.footer-inner {
+    max-width: 800px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-xs);
+}
+
+.footer-project {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+
+.footer-author {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.footer-tech {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+}
+
+
+/* ── 11. Анимации ───────────────────────────────────────────────────────────── */
+
+@keyframes cardReveal {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.5; }
+}
+
+/* Задержки для каскадного появления карточек */
+.weather-card:nth-child(1) { animation-delay: 0ms;   }
+.weather-card:nth-child(2) { animation-delay: 100ms; }
+.weather-card:nth-child(3) { animation-delay: 200ms; }
+
+
+/* ── 13. Погодные фоны (data-weather) ───────────────────────────────────────── */
+/*
+    Canvas рисует анимированные частицы.
+    body[data-weather] задаёт цвет overlay и CSS-переменные карточки.
+*/
+
+body[data-weather="clear"] .scene-overlay {
+    background: rgba(20, 40, 80, 0.35);
+}
+body[data-weather="partly-cloudy"] .scene-overlay {
+    background: rgba(15, 35, 70, 0.40);
+}
+body[data-weather="cloudy"] .scene-overlay {
+    background: rgba(30, 40, 55, 0.50);
+}
+body[data-weather="overcast"] .scene-overlay {
+    background: rgba(20, 28, 38, 0.58);
+}
+body[data-weather="light-rain"] .scene-overlay {
+    background: rgba(18, 32, 50, 0.52);
+}
+body[data-weather="rain"] .scene-overlay {
+    background: rgba(10, 20, 35, 0.60);
+}
+body[data-weather="snow"] .scene-overlay {
+    background: rgba(30, 40, 65, 0.45);
+}
+body[data-weather="thunder"] .scene-overlay {
+    background: rgba(5, 8, 20, 0.70);
+}
+
+
+/* ── 14. Медиа-запросы ──────────────────────────────────────────────────────── */
+
+/* Мобильные устройства */
+@media (max-width: 640px) {
+    .brand-title   { font-size: 1.3rem; }
+    .brand-subtitle { display: none; }
+
+    .search-panel  { padding: var(--sp-md); }
+    .search-row    { flex-direction: column; gap: var(--sp-md); }
+    .input-group   { flex: 1 1 100%; }
+
+    .btn-primary,
+    .btn-secondary { width: 100%; justify-content: center; }
+
+    .card-temp  { font-size: 2.4rem; }
+    .card-params { grid-template-columns: 1fr 1fr; }
+
+    .audio-panel { flex-direction: column; align-items: flex-start; }
+    .audio-controls { width: 100%; }
+}
+
+/* Планшеты */
+@media (max-width: 900px) {
+    .weather-grid {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+}
+
+/* Крупные экраны */
+@media (min-width: 1200px) {
+    .weather-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/*
+    Высокий контраст (Windows High Contrast Mode).
+    forced-colors: active — браузер управляет цветами,
+    мы убираем box-shadow и задаём SystemAccent для важных элементов.
+*/
+@media (forced-colors: active) {
+    .skip-link,
+    .btn-primary,
+    .unit-btn[aria-pressed="true"] {
+        forced-color-adjust: none;
+        background: ButtonText;
+        color: ButtonFace;
+    }
+
+    .glass-card,
+    .weather-card {
+        border: 2px solid ButtonText;
+    }
+
+    :focus-visible {
+        outline: 3px solid Highlight;
+        box-shadow: none;
+    }
+}
+
+/* Печать */
+@media print {
+    #weather-canvas,
+    .scene-overlay,
+    .site-header .header-nav,
+    .search-panel,
+    .favorites-section,
+    .audio-panel,
+    .loading-status { display: none !important; }
+
+    body {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .weather-card {
+        border: 1px solid #ccc;
+        box-shadow: none;
+        backdrop-filter: none;
+        break-inside: avoid;
+    }
+}
+
+/* Выпадающий список периода: явные цвета для обеих тем */
+.theme-dark .period-select,
+.theme-dark .period-select option {
+    background: #000;
+    color: #fff;
+}
+
+.theme-light .period-select,
+.theme-light .period-select option {
+    background: #fff;
+    color: #000;
+}
+
+/* Кнопка очистки поля города */
+.clear-btn {
+    position: absolute;
+    right: 38px; /* левее кнопки геолокации */
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.65rem;
+    font-weight: 700;
+    transition: background var(--t-fast), color var(--t-fast);
+    flex-shrink: 0;
+    padding: 0;
+}
+.theme-dark .clear-btn  { color: rgba(238,242,247,0.55); }
+.theme-dark .clear-btn:hover  { background: rgba(255,255,255,0.15); color: #eef2f7; }
+.theme-light .clear-btn { color: rgba(0,0,0,0.4); }
+.theme-light .clear-btn:hover { background: rgba(0,0,0,0.08); color: #000; }
+.clear-btn:focus-visible { box-shadow: var(--focus-ring); outline: none; }
