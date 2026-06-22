@@ -24,14 +24,8 @@
    ========================================================================= */
 
 const CONFIG = {
-    /** Ключ доступа к OpenWeatherMap API */
-    API_KEY: '73f25bed152700b47f6c2a8d8a39e339',
-
-    /** Базовый URL прогноза погоды на 5 суток (3-часовые интервалы) */
-    BASE_URL: 'https://api.openweathermap.org/data/2.5/forecast?',
-
-    /** Базовый URL обратного геокодирования (координаты → город) */
-    GEO_URL: 'https://api.openweathermap.org/geo/1.0/reverse?',
+    /** URL прокси-функции (ключ OpenWeatherMap хранится на стороне сервера) */
+    PROXY_URL: 'https://functions.yandexcloud.net/d4eebedvq7em4hen80fi',
 
     /**
      * Соответствие русских описаний погоды ключам приложения.
@@ -848,7 +842,7 @@ const WeatherAPI = {
      * @returns {Promise<Object>}
      */
     async forecast(city, units) {
-        const url = `${CONFIG.BASE_URL}appid=${CONFIG.API_KEY}&q=${encodeURIComponent(city)}&units=${units}&lang=ru`;
+        const url = `${CONFIG.PROXY_URL}?type=forecast&q=${encodeURIComponent(city)}&units=${units}`;
         const response = await fetch(url);
 
         if (!response.ok) {
@@ -875,7 +869,7 @@ const WeatherAPI = {
      * @returns {Promise<string>} — название города
      */
     async cityFromCoords(lat, lon) {
-        const url = `${CONFIG.GEO_URL}lat=${lat}&lon=${lon}&limit=1&appid=${CONFIG.API_KEY}`;
+        const url = `${CONFIG.PROXY_URL}?type=geo&lat=${lat}&lon=${lon}`;
         const response = await fetch(url);
         if (!response.ok) throw new Error('Не удалось определить город по координатам.');
         const data = await response.json();
@@ -1205,20 +1199,6 @@ const App = {
 
         // Геолокация
         document.getElementById('geoBtn')?.addEventListener('click', () => this._geolocate());
-
-        // Кнопка очистки поля
-        const clearBtn = document.getElementById('clearBtn');
-        const cityInput = document.getElementById('cityInput');
-        if (clearBtn && cityInput) {
-            cityInput.addEventListener('input', () => {
-                clearBtn.style.display = cityInput.value ? 'flex' : 'none';
-            });
-            clearBtn.addEventListener('click', () => {
-                cityInput.value = '';
-                clearBtn.style.display = 'none';
-                cityInput.focus();
-            });
-        }
 
         // Единицы измерения
         document.getElementById('unitC')?.addEventListener('click', () => this._setUnits('metric'));
